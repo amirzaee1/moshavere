@@ -25,7 +25,7 @@ const cueTimes=[null,[0,6.8],[0,2.93,5.36,8.94],null,null,null];
 const $=s=>document.querySelector(s),stage=$('#stage'),voice=$('#voice'),film=$('#film'),motion=$('#motion-type');
 const FILM=MEDIA+'hamdeli-continuous-v23.mp4',GUIDE=MEDIA+'hamdeli-guide-v18.m4a';
 const offsets=durations.map((_,i)=>durations.slice(0,i).reduce((a,b)=>a+b,0));
-let phase='intro',chapter=0,token=0,consent=false,busy=false,requestId='',requestPayload='',reference='';
+let phase='intro',chapter=0,token=0,consent=true,busy=false,requestId='',requestPayload='',reference='';
 let lastCue='',stallTimer=0,clickAt=0,resumeAt=0;
 let answered=false,choice='',questionTimer=0;
 let frameHandle=null;
@@ -63,7 +63,7 @@ function render(){
  else if(phase==='paused')stage.innerHTML=panelStory(true);
  else if(phase==='question')stage.innerHTML='<div class="panel decision"><span class="eyebrow">یک تجربهٔ آشنا</span><h1>چند بار این اتفاق<br>برات افتاده؟</h1><p>کسی با پیشنهاد تو خرید کنه و بعد، از انتخابش راضی باشه.</p><div class="choices"><button class="primary" id="many-times">بارها</button><button class="secondary" id="not-yet">برام پیش نیومده</button></div></div>';
  else if(phase==='cta')stage.innerHTML='<div class="panel decision"><span class="eyebrow">تصمیم با توست</span><h1>می‌خواهی ببینی<br><em>سهم تو کجاست؟</em></h1><p>موضوع دقیق، شرایط همکاری و نحوهٔ محاسبهٔ سهم را بشنو؛ بعد خودت تصمیم بگیر.</p><button class="primary pulse" id="consult">آره؛ نیاز به مشاوره دارم</button><small>راهنمای نام و شماره فقط بعد از همین کلیک پخش می‌شود.</small></div>';
- else if(phase==='form')stage.innerHTML=`<form class="panel form" id="lead-form"><button type="button" class="back" id="back">بازگشت</button><span class="eyebrow">یک قدم تا گفت‌وگو</span><h1>اسمت و شمارهٔ موبایلت را بنویس.</h1><button type="button" class="back guide" id="guide">پخش / ادامهٔ راهنمای فرم</button><p>برای توضیح موضوع، شرایط همکاری و نحوهٔ محاسبهٔ سهم با تو تماس گرفته می‌شود.</p><label for="name">نام و نام خانوادگی</label><input id="name" name="name" required minlength="2" maxlength="80" autocomplete="name" placeholder="نام تو"><label for="mobile">شماره موبایل</label><input id="mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" maxlength="18" required placeholder="0912 345 6789"><div class="trap"><input id="website" tabindex="-1" autocomplete="off"></div><label class="consent"><input id="consent" type="checkbox" ${consent?'checked':''}><span>موافقم از نام و شماره‌ام فقط برای تماس دربارهٔ این درخواست استفاده شود.</span></label><button class="primary" id="submit" ${consent?'':'disabled'}>ثبت درخواست مشاوره</button><small>ثبت درخواست، تعهد به خرید یا همکاری نیست.</small></form>`;
+ else if(phase==='form')stage.innerHTML=`<form class="panel form" id="lead-form"><button type="button" class="back" id="back">بازگشت</button><span class="eyebrow">یک قدم تا گفت‌وگو</span><h1>اسمت و شمارهٔ موبایلت را بنویس.</h1><button type="button" class="back guide" id="guide">پخش / ادامهٔ راهنمای فرم</button><p>برای توضیح موضوع، شرایط همکاری و نحوهٔ محاسبهٔ سهم با تو تماس گرفته می‌شود.</p><label for="name">نام و نام خانوادگی</label><input id="name" name="name" required minlength="2" maxlength="80" autocomplete="name" placeholder="نام تو"><label for="mobile">شماره موبایل</label><input id="mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" maxlength="18" required placeholder="0912 345 6789"><div class="trap"><input id="website" tabindex="-1" autocomplete="off"></div><p class="consent"><span>با زدن دکمه‌ی ثبت: موافقم از نام و شماره‌ام فقط برای تماس دربارهٔ این درخواست استفاده شود.</span></p><button class="primary" id="submit" ${consent?'':'disabled'}>ثبت درخواست مشاوره</button><small>ثبت درخواست، تعهد به خرید یا همکاری نیست.</small></form>`;
  else stage.innerHTML=`<div class="panel decision"><div class="success-mark">✓</div><h1>درخواستت ثبت شد.</h1><p>شماره‌ات فقط برای پیگیری همین گفت‌وگو ذخیره شد.</p><span class="reference">کد پیگیری: <b dir="ltr">${esc(reference||requestId.slice(0,8))}</b></span></div>`;
  bind();
 }
@@ -192,19 +192,19 @@ function makeRequestId(){
 function normalize(s){return s.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'').replace(/^0098/,'0').replace(/^98/,'0')}
 // the member's NEXA code from this page's own ?ref= (anything else is ignored)
 function nexaRef(){try{const r=(new URLSearchParams(location.search).get('ref')||'').trim();return NEXA_REF.test(r)||NEXA_LINK_REF.test(r)?r:''}catch(e){return ''}}
-// {ok,reference} · {fallback:true} when NEXA is off/unreachable/down · {error} = a Persian message (no fallback)
+// {ok,reference} · {error} = a Persian message. T203: NEXA is the only target (no fallback to another server).
 async function sendNexa(body){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
  try{const res=await fetch(NEXA_API,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
-  if(res.status===404||res.status>=500)return{fallback:true};
+  if(res.status===404||res.status>=500)return{error:'ثبت انجام نشد؛ چند لحظه دیگه دوباره امتحان کن.'};
   const data=await res.json().catch(()=>({}));
-  if(res.ok)return data.ok?{ok:true,reference:String(data.reference||'')}:{fallback:true};
+  if(res.ok)return data.ok?{ok:true,reference:String(data.reference||'')}:{error:'ثبت انجام نشد؛ چند لحظه دیگه دوباره امتحان کن.'};
   if(data.error==='consent_required')return{error:'برای ثبت، تیک موافقت را بزن.'};
   if(res.status===400||res.status===422)return{error:'نام و شماره موبایل را بررسی کن.'};
   if(res.status===429)return{error:'چند بار پشت‌سرهم تلاش شد؛ چند دقیقهٔ دیگر دوباره امتحان کن.'};
   if(res.status===409)return{error:'این درخواست همین حالا در حال ثبت است؛ چند لحظهٔ دیگر دوباره امتحان کن.'};
   return{error:'ثبت انجام نشد؛ دوباره تلاش کن.'}}
- catch(err){return{fallback:true}}finally{clearTimeout(timeout)}}
-async function submitForm(e){e.preventDefault();if(busy||!consent)return;const name=$('#name').value.trim(),mobile=normalize($('#mobile').value);if(name.length<2||!/^09\d{9}$/.test(mobile)){setError('نام و شماره موبایل را بررسی کن.');return}busy=true;setError();const submit=$('#submit'),back=$('#back'),guide=$('#guide');submit.disabled=true;submit.textContent='در حال ثبت…';back.disabled=guide.disabled=true;stop();const summaries=choice?[{title:'چند بار این اتفاق برات افتاده؟',priority:choice}]:[];const payload=JSON.stringify({name,mobile,consent:true,summaries});if(payload!==requestPayload){requestId=makeRequestId();requestPayload=payload}let timeout=0;
+ catch(err){return{error:'ارتباط برقرار نشد؛ اینترنتت رو چک کن و دوباره بزن.'}}finally{clearTimeout(timeout)}}
+async function submitForm(e){e.preventDefault();if(busy||!consent)return;const name=$('#name').value.trim(),mobile=normalize($('#mobile').value);if(name.length<2||!/^09\d{9}$/.test(mobile)){setError('نام و شماره موبایل را بررسی کن.');return}busy=true;setError();const submit=$('#submit'),back=$('#back'),guide=$('#guide');submit.disabled=true;submit.textContent='در حال ثبت…';back.disabled=guide.disabled=true;stop();const summaries=choice?[{title:'چند بار این اتفاق برات افتاده؟',priority:choice}]:[];summaries.push(...trailSummaries());const payload=JSON.stringify({name,mobile,consent:true,summaries});if(payload!==requestPayload){requestId=makeRequestId();requestPayload=payload}let timeout=0;
  try{const ref=nexaRef(),nexa=await sendNexa({...(ref?{referralCode:ref}:{}),id:requestId,name,mobile,consent:true,website:$('#website').value,summaries});if(nexa.error)throw new Error(nexa.error);
   if(nexa.ok)reference=nexa.reference||requestId.slice(0,8);
   else{const controller=new AbortController();timeout=setTimeout(()=>controller.abort(),15000);
@@ -212,3 +212,30 @@ async function submitForm(e){e.preventDefault();if(busy||!consent)return;const n
   phase='success';render()}catch(err){setError(err.name==='AbortError'?'ارتباط طول کشید؛ دوباره تلاش کن.':err instanceof TypeError?'ارتباط برقرار نشد؛ دوباره تلاش کن.':err.message||'ارتباط برقرار نشد؛ دوباره تلاش کن.');submit.disabled=!consent;submit.textContent='ثبت درخواست مشاوره';back.disabled=guide.disabled=false}finally{clearTimeout(timeout);busy=false}}
 
 film.poster=MEDIA+posters[0];progress();render();primeFilm();
+
+// T203: every button the visitor taps before the form (labels only, never typed text) goes to NEXA with the answers
+const TRAIL = [];
+document.addEventListener('click', (e) => {
+  const el = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null;
+  if (!el || el.closest('form')) return;
+  const t0 = (el.getAttribute('aria-label') || el.textContent || '').normalize('NFKC').replace(/[<>\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim(); const t = [...t0].slice(0, 30).join('');
+  if (!t) return;
+  const last = TRAIL[TRAIL.length - 1];
+  if (last && last.t === t) last.n += 1; else TRAIL.push({ t, n: 1 });
+}, true);
+let trailSnap = null;
+// up to 4 summaries of ≤160 characters; taken once, so a retry sends the same body
+function trailSummaries() {
+  if (trailSnap) return trailSnap;
+  const parts = []; let cur = '';
+  for (const x of TRAIL) {
+    const w = x.n > 1 ? x.t + ' ×' + x.n : x.t;
+    const next = cur ? cur + '، ' + w : w;
+    if ([...next].length <= 160) { cur = next; continue; }
+    parts.push(cur); cur = w;
+    if (parts.length === 4) { cur = ''; break; }
+  }
+  if (cur) parts.push(cur);
+  trailSnap = parts.map((p, i) => ({ title: 'کلیک‌ها ' + '۱۲۳۴'[i], priority: p }));
+  return trailSnap;
+}
